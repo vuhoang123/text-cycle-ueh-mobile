@@ -115,6 +115,7 @@ Nếu mất kết nối lúc gửi thao tác, kiểm tra lịch sử trước kh
 
 ```dotenv
 EXPO_PUBLIC_API_URL=http://192.168.1.137:8765/api/v1
+EXPO_PUBLIC_USE_RN_FETCH=1
 ```
 
 Khi đã lưu `.env.local`, chạy `.\start.ps1 -Lan`. Nếu vừa dùng `-ApiUrl` trong cùng terminal, giá trị biến môi trường vẫn còn; truyền lại giá trị đúng hoặc mở terminal mới. Sau khi đổi API URL, khởi động lại Expo và reload app. URL phải kết thúc bằng `/api/v1`.
@@ -137,6 +138,8 @@ cd F:\smart-text-cycle-mobile
 Mở [http://127.0.0.1:8081](http://127.0.0.1:8081). Chỉ chạy một tiến trình Expo trên cùng cổng; dừng tiến trình cũ bằng `Ctrl+C` trước khi đổi chế độ.
 
 Web preview giữ token trong bộ nhớ nên reload trang cần đăng nhập lại. App native lưu token trong SecureStore. Nên kiểm tra camera bằng Expo Go; trình duyệt điện thoại truy cập qua HTTP LAN có thể chặn camera vì thiếu HTTPS.
+
+Expo SDK 58 dùng `expo/fetch` làm `fetch` mặc định, chưa hỗ trợ phần ảnh dạng `{ uri, name, type }` của React Native trong FormData. Giữ `EXPO_PUBLIC_USE_RN_FETCH=1` khi chạy hoặc build app này; `start.ps1` và hai workflow native đã đặt sẵn. Đổi biến xong cần **Reload** toàn bộ app trong Expo Go. Upload ảnh chờ tối đa 120 giây, request khác 60 giây để chịu được lần khởi động Render Free; không tự gửi lại hồ sơ khi chưa biết kết quả.
 
 ## Xử lý lỗi thường gặp
 

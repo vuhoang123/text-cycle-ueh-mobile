@@ -18,10 +18,10 @@ export async function restoreToken(): Promise<boolean> {
   return !!token;
 }
 export async function api<T>(path: string, method = 'GET', body?: object | FormData): Promise<T> {
+  const multipart = body instanceof FormData;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 20000);
+  const timer = setTimeout(() => controller.abort(), multipart ? 120000 : 60000);
   try {
-    const multipart = body instanceof FormData;
     const response = await fetch(API_URL + path, {
       method, signal: controller.signal, credentials: 'omit',
       headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(!multipart && body ? { 'Content-Type': 'application/json' } : {}) },
@@ -36,7 +36,7 @@ export async function api<T>(path: string, method = 'GET', body?: object | FormD
     return json as T;
   } catch (error) {
     if (error instanceof ApiError) { throw error; }
-    throw new Error(method === 'GET' ? 'Không kết nối được máy chủ. Kiểm tra mạng và thử lại.' : 'Chưa xác định kết quả do mất kết nối. Kiểm tra lịch sử trước khi gửi lại; xác nhận nhận sách có thể thử lại an toàn.');
+    throw new Error(method === 'GET' ? 'Không kết nối được máy chủ. Kiểm tra mạng và thử lại.' : multipart ? 'Chưa nhận được kết quả gửi ảnh. Kiểm tra mục Đóng góp trước khi gửi lại; nếu chưa có hồ sơ, chọn lại ảnh và thử lại.' : 'Chưa xác định kết quả do mất kết nối. Kiểm tra lịch sử trước khi gửi lại; xác nhận nhận sách có thể thử lại an toàn.');
   } finally { clearTimeout(timer); }
 }
 export async function addPhoto(form: FormData, name: string, asset: ImagePickerAsset): Promise<void> {
@@ -45,6 +45,7 @@ export async function addPhoto(form: FormData, name: string, asset: ImagePickerA
     const blob = asset.file || await (await fetch(asset.uri)).blob();
     form.append(name, blob, asset.fileName || `${name}.jpg`);
   } else {
+    // ponytail: URI multipart needs EXPO_PUBLIC_USE_RN_FETCH=1 on SDK 58; migrate to File/Blob before enabling expo/fetch.
     form.append(name, { uri: asset.uri, name: asset.fileName || `${name}.jpg`, type: asset.mimeType || 'image/jpeg' } as unknown as Blob);
   }
 }

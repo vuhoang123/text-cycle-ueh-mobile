@@ -21,6 +21,7 @@ jobs:
       CI: '1'
       EXPO_NO_TELEMETRY: '1'
       EXPO_PUBLIC_API_URL: https://smart-text-cycle.onrender.com/api/v1
+      EXPO_PUBLIC_USE_RN_FETCH: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
