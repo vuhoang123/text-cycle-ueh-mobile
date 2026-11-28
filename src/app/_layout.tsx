@@ -1,5 +1,4 @@
 import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider, useSession } from '../lib/session';
 import { AppHeader, Loading, Notice, Screen, colors } from '../components/ui';
@@ -8,8 +7,8 @@ function Routes() {
   const session = useSession();
   if (!session.ready) { return <Screen><Loading /></Screen>; }
   if (session.error) { return <Screen><Notice text={session.error} retry={() => void session.restore()} /></Screen>; }
-  return <Stack screenOptions={{ header: ({ options }) => <AppHeader title={options.title || 'Smart Text-Cycle'} back />, contentStyle: { backgroundColor: colors.bg } }}>
-    <Stack.Protected guard={!session.user}><Stack.Screen name="login" options={{ headerShown: false }} /></Stack.Protected>
+  return <Stack screenOptions={{ statusBarStyle: 'dark', header: ({ options }) => <AppHeader title={options.title || 'Smart Text-Cycle'} back />, contentStyle: { backgroundColor: colors.bg } }}>
+    <Stack.Protected guard={!session.user}><Stack.Screen name="login" options={{ headerShown: false, statusBarStyle: 'light' }} /></Stack.Protected>
     <Stack.Protected guard={!!session.user}>
     <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
     <Stack.Screen name="book/[id]" options={{ title: 'Chi tiết sách' }} />
@@ -18,4 +17,4 @@ function Routes() {
     </Stack.Protected>
   </Stack>;
 }
-export default function Layout() { return <SafeAreaProvider><SessionProvider><StatusBar style="dark" /><Routes /></SessionProvider></SafeAreaProvider>; }
+export default function Layout() { return <SafeAreaProvider><SessionProvider><Routes /></SessionProvider></SafeAreaProvider>; }
