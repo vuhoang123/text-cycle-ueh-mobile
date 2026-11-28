@@ -1,0 +1,69 @@
+name: Build Android demo APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/android-demo.yml]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-demo
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_PUBLIC_API_URL: https://smart-text-cycle.onrender.com/api/v1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Generate Android project
+        run: npx expo prebuild --platform android --no-install
+      - name: Build standalone release APK
+        # ponytail: Expo's demo signing key supports sideloading; use a private release key before Play Store distribution.
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          chmod +x android/gradlew
+          android/gradlew -p android app:assembleRelease --no-daemon --max-workers=2 \
+            -PreactNativeArchitectures=armeabi-v7a,arm64-v8a \
+            '-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g'
+      - name: Verify and package APK
+        run: |
+          mkdir -p build/apk
+          cp android/app/build/outputs/apk/release/app-release.apk build/apk/SmartTextCycle.apk
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile('build/apk/SmartTextCycle.apk') as apk:
+              assert apk.testzip() is None
+              bundle = apk.read('assets/index.android.bundle')
+              assert b'https://smart-text-cycle.onrender.com/api/v1' in bundle
+              for arch in ('armeabi-v7a', 'arm64-v8a'):
+                  assert any(name.startswith(f'lib/{arch}/') for name in apk.namelist())
+          PY
+          build_tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          "$build_tools/apksigner" verify --verbose build/apk/SmartTextCycle.apk
+          "$build_tools/aapt" dump badging build/apk/SmartTextCycle.apk
+          cd build/apk
+          sha256sum SmartTextCycle.apk > SmartTextCycle.apk.sha256
+      - name: Publish downloadable demo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "android-demo-$GITHUB_RUN_NUMBER" \
+            build/apk/SmartTextCycle.apk build/apk/SmartTextCycle.apk.sha256 \
+            --target "$GITHUB_SHA" --prerelease --title 'Smart Text-Cycle Android demo' \
+            --notes 'APK demo cho Android 7.0+ (ARM), dùng API production. Cài trực tiếp, không cần Expo Go hoặc Metro. Ký bằng khóa demo của Expo, chưa dùng phát hành trên Play Store.'

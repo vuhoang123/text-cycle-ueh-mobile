@@ -43,4 +43,5 @@ yarn-error.*
 .tools/
 .env
 *.ipa
+*.apk
 *.xcarchive/
