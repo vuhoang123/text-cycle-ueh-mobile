@@ -159,6 +159,14 @@ Khi triển khai thật, dùng API HTTPS và `APP_ENV=production`, tắt `DEMO_O
 
 ## Cài trên máy khác và kiểm tra source
 
+### IPA dùng thử trên iPhone trong 7 ngày
+
+Workflow [Build iPhone demo IPA](https://github.com/vuhoang123/text-cycle-ueh-mobile/actions/workflows/ios-demo.yml) build Release cho iPhone thật trên runner macOS, đóng gói mã JavaScript và trỏ API cloud. Vào **Actions → Build iPhone demo IPA → Run workflow**, đợi thành công rồi tải artifact **SmartTextCycle-iOS-unsigned**. Giải nén để lấy `SmartTextCycle-unsigned.ipa`; file `.sha256` dùng đối chiếu tải xuống. Workflow tự chạy khi sửa chính file workflow; các lần khác chạy thủ công.
+
+IPA chưa ký, cần [Sideloadly cho Windows](https://sideloadly.io/) để ký và cài. Kết nối iPhone bằng USB, mở khóa và chọn **Tin cậy** máy tính. Chọn IPA và đúng iPhone trong Sideloadly, tự nhập Apple Account cá nhân/2FA vào công cụ rồi cài. Dùng tài khoản miễn phí, chữ ký có hạn 7 ngày; muốn dùng tiếp thì ký lại. Mỗi iPhone cần ký/cài riêng. Theo hướng dẫn Sideloadly, Windows cần bản iTunes/iCloud tải từ Apple; bật Developer Mode trên iPhone nếu hệ thống yêu cầu.
+
+Không gửi mật khẩu Apple, chứng chỉ hoặc provisioning profile lên GitHub. Workflow chỉ tạo IPA chưa ký, không dùng team Apple Developer doanh nghiệp. Cài xong không cần Expo Go hay Metro; app vẫn cần Internet để gọi API. Dữ liệu và mật khẩu đăng nhập dùng chung với demo cloud ở trên.
+
 Cài Node **24 LTS** và npm, rồi:
 
 ```powershell

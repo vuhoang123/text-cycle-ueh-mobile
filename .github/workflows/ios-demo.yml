@@ -1,0 +1,68 @@
+name: Build iPhone demo IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/ios-demo.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-demo
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_PUBLIC_API_URL: https://smart-text-cycle.onrender.com/api/v1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Generate iOS project
+        run: npx expo prebuild --platform ios --no-install
+      - name: Install CocoaPods
+        run: pod install --project-directory=ios
+      - name: Build release for physical iPhones
+        run: |
+          set -o pipefail
+          workspace="$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)"
+          test -n "$workspace"
+          scheme="$(basename "$workspace" .xcworkspace)"
+          xcodebuild -workspace "$workspace" -scheme "$scheme" \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY='' build | xcbeautify
+      - name: Package unsigned IPA
+        run: |
+          app="$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' -print -quit)"
+          test -d "$app"
+          test -s "$app/main.jsbundle"
+          executable="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Info.plist")"
+          lipo -verify_arch arm64 "$app/$executable"
+          mkdir -p build/ipa/Payload
+          cp -R "$app" build/ipa/Payload/
+          cd build/ipa
+          zip -qry SmartTextCycle-unsigned.ipa Payload
+          shasum -a 256 SmartTextCycle-unsigned.ipa > SmartTextCycle-unsigned.ipa.sha256
+          echo 'Download the IPA artifact and sign/install it on Windows with Sideloadly and a personal Apple Account. The unsigned IPA cannot be installed directly. API: https://smart-text-cycle.onrender.com/api/v1' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: SmartTextCycle-iOS-unsigned
+          path: |
+            build/ipa/SmartTextCycle-unsigned.ipa
+            build/ipa/SmartTextCycle-unsigned.ipa.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
