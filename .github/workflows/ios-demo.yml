@@ -50,7 +50,7 @@ jobs:
           test -d "$app"
           test -s "$app/main.jsbundle"
           executable="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Info.plist")"
-          lipo -verify_arch arm64 "$app/$executable"
+          lipo "$app/$executable" -verify_arch arm64
           mkdir -p build/ipa/Payload
           cp -R "$app" build/ipa/Payload/
           cd build/ipa
