@@ -7,6 +7,17 @@ import type { Book } from '../lib/types';
 import { bookStatus, dateText } from '../lib/time';
 
 export const colors = { teal: '#0F766E', dark: '#134E4A', bg: '#F4F7F6', ink: '#1F2937', muted: '#6B7280', line: '#E5E7EB', red: '#B42318' };
+export const statusColors: Record<string, { color: string; backgroundColor: string }> = {
+  PENDING: { color: '#92400E', backgroundColor: '#FEF3C7' },
+  REJECTED: { color: '#B42318', backgroundColor: '#FEECE9' },
+  APPROVED_AWAITING_QR: { color: '#4338CA', backgroundColor: '#E0E7FF' },
+  ACTIVE: { color: '#166534', backgroundColor: '#DCFCE7' },
+  ARCHIVED: { color: '#4B5563', backgroundColor: '#E5E7EB' },
+  COMPLETED: { color: '#166534', backgroundColor: '#DCFCE7' },
+  CANCELLED: { color: '#B42318', backgroundColor: '#FEECE9' },
+  EXPIRED: { color: '#92400E', backgroundColor: '#FEF3C7' },
+  HOLDING: { color: '#1D4ED8', backgroundColor: '#DBEAFE' },
+};
 export const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg }, content: { padding: 16, gap: 12, width: '100%', maxWidth: 640, alignSelf: 'center', paddingBottom: 32 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 }, between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
@@ -68,10 +79,11 @@ export function Sheet({ visible, title, children, onClose, bottom = false }: { v
 export function AuthNeeded({ admin = false }: { admin?: boolean }) { return <Screen><Card><Ionicons accessible={false} aria-hidden name="person-circle-outline" color={colors.teal} size={52} /><Text style={s.heading}>{admin ? 'Khu vực quản trị' : 'Đăng nhập để tiếp tục'}</Text><Text style={s.muted}>{admin ? 'Tài khoản cần có quyền admin.' : 'Dùng email sinh viên để đóng góp, đặt và nhận sách.'}</Text><Button title="Đăng nhập" onPress={() => router.push('/login')} /></Card></Screen>; }
 export function BookCard({ book, children, context = 'catalog' }: { book: Book; children?: ReactNode; context?: 'catalog' | 'holding' | 'contribution' }) {
   const caption = context === 'holding' ? (book.received_at ? 'Nhận ' + dateText(book.received_at) : 'Đang giữ') : context === 'contribution' ? 'Gửi ' + dateText(book.created_at) : (book.author || 'Chưa rõ') + (book.year ? ' · ' + book.year : '');
-  const status = context === 'holding' ? book.is_lendable ? 'Đang cho mượn tiếp' + (book.location.campus ? ' · ' + book.location.campus : '') : 'Đang giữ' : context === 'contribution' && book.status === 'ACTIVE' ? 'Đã tiếp nhận' : book.status === 'ACTIVE' ? book.condition : bookStatus[book.status];
+  const lendingReady = book.is_lendable && !!book.location.opens_at && !!book.location.closes_at;
+  const status = context === 'holding' ? lendingReady ? 'Đang cho mượn tiếp' + (book.location.campus ? ' · ' + book.location.campus : '') : book.is_lendable ? 'Cần cập nhật giờ bàn giao' : 'Đang giữ' : context === 'contribution' && book.status === 'ACTIVE' ? 'Đã tiếp nhận' : book.status === 'ACTIVE' ? book.condition : bookStatus[book.status];
   return <Card style={context === 'catalog' && book.reserved_until && !book.reserved_by_me ? { backgroundColor: '#F3F4F6' } : undefined}><Pressable accessibilityRole="button" accessibilityLabel={`Xem sách ${book.title}`} onPress={() => router.push(`/book/${book.id}`)} style={[s.row, { alignItems: 'flex-start', gap: 10 }]}>
     {book.images.cover ? <Image source={{ uri: book.images.cover }} style={{ width: 64, height: 92, borderRadius: 6, backgroundColor: '#E8EEEC' }} accessibilityLabel={`Bìa ${book.title}`} /> : <View style={{ width: 64, height: 92, backgroundColor: '#E6F4F1', borderRadius: 6, alignItems: 'center', justifyContent: 'center' }}><Ionicons accessible={false} aria-hidden name="book-outline" size={28} color={colors.teal} /></View>}
-    <View style={{ flex: 1, gap: 5 }}><Text style={[s.heading, { fontSize: 16, lineHeight: 21 }]} numberOfLines={2}>{book.title}</Text><Text style={s.muted} numberOfLines={2}>{caption}</Text><View style={[s.between, { gap: 4, flexWrap: 'wrap' }]}><Text style={s.badge}>{status}</Text>{context === 'catalog' && book.status === 'ACTIVE' && !book.reserved_until && !book.is_holder && <Text style={{ color: colors.teal, fontSize: 13, fontWeight: '600' }}>Mượn: 1 point</Text>}</View>
+    <View style={{ flex: 1, gap: 5 }}><Text style={[s.heading, { fontSize: 16, lineHeight: 21 }]} numberOfLines={2}>{book.title}</Text><Text style={s.muted} numberOfLines={2}>{caption}</Text><View style={[s.between, { gap: 4, flexWrap: 'wrap' }]}><Text style={[s.badge, statusColors[context === 'holding' ? lendingReady ? 'ACTIVE' : book.is_lendable ? 'PENDING' : 'HOLDING' : book.status]]}>{status}</Text>{context === 'catalog' && book.is_available && !book.reserved_until && !book.is_holder && <Text style={{ color: colors.teal, fontSize: 13, fontWeight: '600' }}>Mượn: 1 point</Text>}</View>
       {context === 'catalog' && (book.reserved_until ? <Text style={[s.badge, { color: '#9A6700', backgroundColor: '#FFF3CC', fontSize: 12 }]}>{book.reserved_by_me ? 'Lịch của bạn' : 'Đã có lịch nhận'} · {dateText(book.reserved_until)}</Text> : <Text style={[s.badge, book.location.type === 'student' && { color: '#4F46C8', backgroundColor: '#E5E7FF' }]}>{book.location.type === 'student' ? 'Sinh viên đang giữ' + (book.location.campus ? ' · ' + book.location.campus : '') : book.location.name || 'Chưa tiếp nhận'}</Text>)}
     </View></Pressable>{children}</Card>;
 }
