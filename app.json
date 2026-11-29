@@ -9,7 +9,10 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "vn.smarttextcycle.mobile"
+      "bundleIdentifier": "vn.smarttextcycle.mobile",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "vn.smarttextcycle.mobile",
@@ -44,6 +47,12 @@
         }
       ],
       "@react-native-community/datetimepicker"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "eba8c249-3143-4d01-ad0d-2ba5cdeeef5a"
+      }
+    },
+    "owner": "hoanganhvu123"
   }
 }
